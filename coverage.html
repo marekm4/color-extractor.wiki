@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>color-extractor: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/marekm4/color-extractor/color_extractor.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package color_extractor
+
+import (
+        "image"
+        "image/color"
+        "math"
+        "sort"
+)
+
+type bucket struct {
+        Red   float64
+        Green float64
+        Blue  float64
+        Count float64
+}
+
+type ByCount []bucket
+
+func (c ByCount) Len() int           <span class="cov8" title="1">{ return len(c) }</span>
+func (c ByCount) Swap(i, j int)      <span class="cov8" title="1">{ c[i], c[j] = c[j], c[i] }</span>
+func (c ByCount) Less(i, j int) bool <span class="cov8" title="1">{ return c[i].Count &lt; c[j].Count }</span>
+
+type Config struct {
+        DownSizeTo  float64
+        SmallBucket float64
+}
+
+func ExtractColors(image image.Image) []color.Color <span class="cov8" title="1">{
+        return ExtractColorsWithConfig(image, Config{
+                DownSizeTo:  224.,
+                SmallBucket: .01,
+        })
+}</span>
+
+func ExtractColorsWithConfig(image image.Image, config Config) []color.Color <span class="cov8" title="1">{
+        width := image.Bounds().Max.X
+        height := image.Bounds().Max.Y
+
+        // calculate downsizing ratio
+        stepX := int(math.Max(float64(width)/config.DownSizeTo, 1))
+        stepY := int(math.Max(float64(height)/config.DownSizeTo, 1))
+
+        // load image's pixels into buckets
+        var buckets [2][2][2]bucket
+        totalCount := 0.
+        for x := 0; x &lt; width; x += stepX </span><span class="cov8" title="1">{
+                for y := 0; y &lt; height; y += stepY </span><span class="cov8" title="1">{
+                        color := image.At(x, y)
+                        r, g, b, a := color.RGBA()
+                        r &gt;&gt;= 8
+                        g &gt;&gt;= 8
+                        b &gt;&gt;= 8
+                        a &gt;&gt;= 8
+                        i := r &gt;&gt; 7
+                        j := g &gt;&gt; 7
+                        k := b &gt;&gt; 7
+                        if a &gt; 0 </span><span class="cov8" title="1">{
+                                alphaFactor := float64(a) / 255.
+                                buckets[i][j][k].Red += float64(r) * alphaFactor
+                                buckets[i][j][k].Green += float64(g) * alphaFactor
+                                buckets[i][j][k].Blue += float64(b) * alphaFactor
+                                buckets[i][j][k].Count += alphaFactor
+                                totalCount += alphaFactor
+                        }</span>
+                }
+        }
+
+        // calculate bucket's averages
+        <span class="cov8" title="1">var bucketsAverages []bucket
+        for i := 0; i &lt; 2; i++ </span><span class="cov8" title="1">{
+                for j := 0; j &lt; 2; j++ </span><span class="cov8" title="1">{
+                        for k := 0; k &lt; 2; k++ </span><span class="cov8" title="1">{
+                                currentBucket := buckets[i][j][k]
+                                if currentBucket.Count &gt; 0 </span><span class="cov8" title="1">{
+                                        bucketsAverages = append(bucketsAverages, bucket{
+                                                Count: currentBucket.Count,
+                                                Red:   currentBucket.Red / currentBucket.Count,
+                                                Green: currentBucket.Green / currentBucket.Count,
+                                                Blue:  currentBucket.Blue / currentBucket.Count,
+                                        })
+                                }</span>
+                        }
+                }
+        }
+
+        // sort buckets by bucket size
+        <span class="cov8" title="1">sort.Sort(sort.Reverse(ByCount(bucketsAverages)))
+
+        // export color.Color from bucket, ignore small buckets
+        colors := []color.Color{}
+        for _, avg := range bucketsAverages </span><span class="cov8" title="1">{
+                if avg.Count/totalCount &gt; config.SmallBucket </span><span class="cov8" title="1">{
+                        colors = append(colors, color.RGBA{
+                                R: uint8(math.Round(avg.Red)),
+                                G: uint8(math.Round(avg.Green)),
+                                B: uint8(math.Round(avg.Blue)),
+                                A: 255,
+                        })
+                }</span>
+        }
+
+        <span class="cov8" title="1">return colors</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
