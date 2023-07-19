@@ -104,8 +104,8 @@ func ExtractColors(image image.Image) []color.Color <span class="cov8" title="1"
 }</span>
 
 func ExtractColorsWithConfig(image image.Image, config Config) []color.Color <span class="cov8" title="1">{
-        width := image.Bounds().Max.X
-        height := image.Bounds().Max.Y
+        width := image.Bounds().Dx()
+        height := image.Bounds().Dy()
 
         // calculate downsizing ratio
         stepX := int(math.Max(float64(width)/config.DownSizeTo, 1))
@@ -114,8 +114,8 @@ func ExtractColorsWithConfig(image image.Image, config Config) []color.Color <sp
         // load image's pixels into buckets
         var buckets [2][2][2]bucket
         totalCount := 0.
-        for x := 0; x &lt; width; x += stepX </span><span class="cov8" title="1">{
-                for y := 0; y &lt; height; y += stepY </span><span class="cov8" title="1">{
+        for x := image.Bounds().Min.X; x &lt; image.Bounds().Max.X; x += stepX </span><span class="cov8" title="1">{
+                for y := image.Bounds().Min.Y; y &lt; image.Bounds().Max.Y; y += stepY </span><span class="cov8" title="1">{
                         color := image.At(x, y)
                         r, g, b, a := color.RGBA()
                         r &gt;&gt;= 8
